@@ -20,7 +20,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-QT_VERSION_DEFAULT = "6.5.3"
+QT_VERSION_DEFAULT = "6.8.3"
 BOOST_VERSION = "1.85.0"
 BOOST_UNDERSCORE = "1_85_0"
 LIBGIT2_VERSION = "1.7.1"
@@ -174,16 +174,21 @@ def ensure_qt(os_key: str, arch: str, qt_version: str) -> tuple[Path, Path | Non
     env_qt = os.environ.get("QT_ROOT_DIR") or os.environ.get("Qt6_DIR")
     qt_base = DEPS_ROOT / "qt"
 
+    qt_ver_tuple = tuple(int(p) for p in qt_version.split(".")[:2])
     if os_key == "windows":
-        target_arch = "win64_msvc2019_64"
-        qt_subdir = "msvc2019_64"
+        if qt_ver_tuple >= (6, 8):
+            target_arch = "win64_msvc2022_64"
+            qt_subdir = "msvc2022_64"
+        else:
+            target_arch = "win64_msvc2019_64"
+            qt_subdir = "msvc2019_64"
         aqt_host = "windows"
     elif os_key == "macos":
         target_arch = "clang_64"
         qt_subdir = "macos"
         aqt_host = "mac"
     else:
-        target_arch = "gcc_64"
+        target_arch = "linux_gcc_64" if qt_ver_tuple >= (6, 7) else "gcc_64"
         qt_subdir = "gcc_64"
         aqt_host = "linux"
 
