@@ -67,7 +67,10 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 ARCHIVE_PATH="$TMP_DIR/$ASSET_NAME"
 
 echo "[Fritzing Installer] Downloading $DOWNLOAD_URL..."
-curl -fSL "$DOWNLOAD_URL" -o "$ARCHIVE_PATH"
+if ! curl -fSL "$DOWNLOAD_URL" -o "$ARCHIVE_PATH"; then
+  echo "Failed to download $DOWNLOAD_URL. Check that a release has been published at https://github.com/$REPO/releases (or wait for GitHub Actions to finish)." >&2
+  exit 1
+fi
 
 if [[ "$OS" == "Darwin" ]]; then
   if [[ -w "/Applications" ]]; then

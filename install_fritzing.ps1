@@ -56,7 +56,11 @@ if (-not $DownloadUrl) {
 
 $TempZip = Join-Path $env:TEMP $AssetName
 Write-Host "[Fritzing Installer] Downloading $ReleaseTag ($AssetName)..." -ForegroundColor Cyan
-Invoke-WebRequest -Uri $DownloadUrl -OutFile $TempZip -UseBasicParsing
+try {
+    Invoke-WebRequest -Uri $DownloadUrl -OutFile $TempZip -UseBasicParsing
+} catch {
+    throw "Failed to download $DownloadUrl ($($_.Exception.Message)). If this is a newly pushed repo, check that the GitHub Actions build has finished and published a release at https://github.com/$Repo/releases"
+}
 
 if (Test-Path $InstallDir) {
     Write-Host "[Fritzing Installer] Removing previous installation at $InstallDir..." -ForegroundColor Cyan
