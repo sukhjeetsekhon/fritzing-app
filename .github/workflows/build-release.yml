@@ -90,15 +90,27 @@ jobs:
   release:
     name: Publish Rolling Pre-Release
     needs: build
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - name: Download all artifacts
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           path: release-assets
           merge-multiple: true
 
+      - name: Check available assets
+        id: check_assets
+        run: |
+          if [ -z "$(ls -A release-assets 2>/dev/null)" ]; then
+            echo "has_assets=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_assets=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish rolling pre-release
+        if: steps.check_assets.outputs.has_assets == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
