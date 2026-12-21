@@ -1,0 +1,110 @@
+name: Build and Release Fritzing
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: Fritzing-windows-x64.zip
+          - os: macos-latest
+            artifact: Fritzing-macos.zip
+          - os: ubuntu-24.04
+            artifact: Fritzing-linux-x64.tar.gz
+
+    steps:
+      - name: Checkout fritzing-app
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake pkg-config git \
+            libgl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libssl-dev zlib1g-dev \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xfixes0 \
+            libxcb-xinerama0 libfontconfig1 libdbus-1-3
+
+      - name: Cache Fritzing dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ../qt
+            ../boost_1_85_0
+            ../svgpp-1.3.1
+            ../Clipper1-6.4.2
+            ../libgit2-1.7.1
+            ../quazip-6.5.3-1.4
+            ../ngspice-42
+            ../zlib-1.3.1
+            ../.fritzing-downloads
+          key: fritzing-deps-${{ runner.os }}-qt6.5.3-v1
+
+      - name: Build and package Fritzing
+        run: python tools/easy_build.py --output-dir dist
+
+      - name: Archive Windows package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path dist/Fritzing/* -DestinationPath ${{ matrix.artifact }}
+
+      - name: Archive macOS package
+        if: runner.os == 'macOS'
+        run: ditto -c -k --sequesterRsrc --keepParent dist/Fritzing/Fritzing.app ${{ matrix.artifact }}
+
+      - name: Archive Linux package
+        if: runner.os == 'Linux'
+        run: tar -C dist -czf ${{ matrix.artifact }} Fritzing
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}
+
+  release:
+    name: Publish Rolling Pre-Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish rolling pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Fritzing Rolling Build (${{ github.ref_name }})
+          prerelease: true
+          make_latest: false
+          body: |
+            Automated cross-platform build from `${{ github.ref_name }}` (`${{ github.sha }}`).
+
+            To build & run locally from source on Windows, macOS, or Linux:
+            - Windows: `run_fritzing.bat`
+            - macOS / Linux: `./run_fritzing.sh`
+          files: release-assets/*

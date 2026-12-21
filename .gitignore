@@ -39,6 +39,8 @@ phoenix.pro.user
 *.swo
 
 /fritzing-parts/
+/parts/
+/dist/
 
 # Packages and archives
 *.7z
