@@ -611,12 +611,12 @@ def package_fritzing(
         if src_d.exists():
             shutil.copy2(src_d, res_dir / doc)
 
-    # Copy fritzing-parts (excluding .git to keep package lean)
+    # Copy fritzing-parts (keep .git so Fritzing's parts-update checker finds the git repo)
     parts_dest = res_dir / "fritzing-parts"
     shutil.copytree(
         parts_dir,
         parts_dest,
-        ignore=shutil.ignore_patterns(".git", ".github"),
+        ignore=shutil.ignore_patterns(".github"),
         dirs_exist_ok=True,
     )
 
