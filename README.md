@@ -22,12 +22,28 @@ Some of those don't need C++ skills, like reproducing an issue on a certain plat
 
 This fork includes a one-command cross-platform setup (`tools/easy_build.py`) and automated GitHub Actions builds so anyone can run Fritzing without manually hunting down and configuring Qt and its C++ dependencies.
 
-### Option 1: Download Pre-Built Binaries
+### Option 1: One-Line Auto-Installer (Recommended — No Compiling Required)
 
 Every push to `main` or `develop` automatically builds ready-to-run portable packages for **Windows**, **macOS**, and **Linux** and publishes them under **Releases** (`latest` rolling pre-release) in this repository.
 
-1. Download the archive for your OS (`Fritzing-windows-x64.zip`, `Fritzing-macos.zip`, or `Fritzing-linux-x64.tar.gz`).
-2. Extract it and run `Fritzing.exe` (Windows), `Fritzing.app` (macOS), or `./Fritzing` (Linux).
+The auto-installer scripts detect your OS and architecture, download the newest release, extract it to a user-level folder (no admin/sudo required), create Desktop & Start Menu / Applications shortcuts, and launch Fritzing.
+
+#### Windows 10/11 (PowerShell)
+```powershell
+irm https://raw.githubusercontent.com/sukhjeetsekhon/fritzing-app/develop/install_fritzing.ps1 | iex
+```
+Installs to `%LOCALAPPDATA%\Fritzing` and creates Desktop & Start Menu shortcuts. You can also download [install_fritzing.ps1](install_fritzing.ps1) and pass `-Version <tag>` or `-NoLaunch`.
+
+#### macOS & Linux (Terminal)
+```bash
+curl -fsSL https://raw.githubusercontent.com/sukhjeetsekhon/fritzing-app/develop/install_fritzing.sh | bash
+```
+* **macOS**: Installs `Fritzing.app` into `/Applications` (or `~/Applications`), removes Gatekeeper quarantine, and adds a Desktop shortcut.
+* **Linux**: Installs into `~/.local/share/Fritzing` and creates `.desktop` shortcuts in `~/.local/share/applications` and `~/Desktop`.
+* Pass `--version <tag>` or `--no-launch` via `bash -s -- --version <tag>` if desired.
+
+#### Manual Download
+You can also download the archive directly from **Releases** (`Fritzing-windows-x64.zip`, `Fritzing-macos.zip`, or `Fritzing-linux-x64.tar.gz`), extract it, and run `Fritzing.exe` (Windows), `Fritzing.app` (macOS), or `./Fritzing` (Linux).
 
 ### Option 2: Build & Run from Source in One Command
 
