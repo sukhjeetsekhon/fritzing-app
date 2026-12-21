@@ -520,6 +520,7 @@ def build_fritzing(
     jom_exe: Path | None,
     zlib_dir: Path | None,
     env: dict[str, str],
+    verbose: bool = False,
 ) -> Path:
     qmake = qt_prefix / "bin" / ("qmake.exe" if os_key == "windows" else "qmake")
     qmake_args = [
@@ -528,6 +529,9 @@ def build_fritzing(
         "CONFIG+=release",
         "QT+=core5compat",
     ]
+    if not verbose:
+        warn_flag = "/W0" if os_key == "windows" else "-w"
+        qmake_args.extend([f"QMAKE_CXXFLAGS+={warn_flag}", f"QMAKE_CFLAGS+={warn_flag}"])
     if os_key == "windows":
         qmake_args.append("QMAKE_TARGET.arch=x86_64")
         win_libs = [
@@ -599,9 +603,19 @@ def package_fritzing(
             shutil.copy2(ngspice_dll, deploy_dir / "ngspice.dll")
         res_dir = deploy_dir
     else:
-        exe_dest = deploy_dir / "Fritzing"
-        shutil.copy2(built_target, exe_dest)
-        os.chmod(exe_dest, 0o755)
+        exe_bin = deploy_dir / "Fritzing.bin"
+        shutil.copy2(built_target, exe_bin)
+        os.chmod(exe_bin, 0o755)
+        launcher = deploy_dir / "Fritzing"
+        launcher.write_text(
+            "#!/bin/sh\n"
+            'HERE="$(cd "$(dirname "$0")" && pwd)"\n'
+            'export LD_LIBRARY_PATH="$HERE/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"\n'
+            'export QT_PLUGIN_PATH="$HERE/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"\n'
+            'exec "$HERE/Fritzing.bin" "$@"\n',
+            encoding="utf-8",
+        )
+        os.chmod(launcher, 0o755)
         lib_dest = deploy_dir / "lib"
         lib_dest.mkdir(exist_ok=True)
         for lib_dir in (
@@ -662,6 +676,7 @@ def main() -> int:
     parser.add_argument("--output-dir", default=str(REPO_ROOT / "dist"), help="Packaged output directory")
     parser.add_argument("--skip-package", action="store_true", help="Build only, skip portable packaging")
     parser.add_argument("--run", action="store_true", help="Launch Fritzing after build/package")
+    parser.add_argument("--verbose", action="store_true", help="Show compiler warnings during build")
     args = parser.parse_args()
 
     os_key, arch = detect_platform()
@@ -682,7 +697,7 @@ def main() -> int:
     ensure_ngspice(downloads, os_key)
     parts_dir = ensure_parts()
 
-    built = build_fritzing(os_key, qt_prefix, jom_exe, zlib_dir, env)
+    built = build_fritzing(os_key, qt_prefix, jom_exe, zlib_dir, env, verbose=args.verbose)
 
     launch_bin = built
     if not args.skip_package:

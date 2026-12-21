@@ -47,9 +47,10 @@ You can also download the archive directly from **Releases** (`Fritzing-windows-
 
 ### Option 2: Build & Run from Source in One Command
 
-First, clone this repository:
+> **Note:** Fritzing's build file (`phoenix.pro`) expects its dependencies (`qt`, `boost`, `libgit2`, `quazip`, `Clipper1`, `ngspice`, `svgpp`, `zlib`, `fritzing-parts`) as **sibling folders in `../`**. To avoid cluttering your parent directory, put `fritzing-app` inside its own dedicated folder first:
 
 ```bash
+mkdir fritzing-workspace && cd fritzing-workspace
 git clone https://github.com/sukhjeetsekhon/fritzing-app.git
 cd fritzing-app
 ```
