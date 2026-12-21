@@ -18,6 +18,67 @@ Please provide steps, what operating system you are on, including the version. A
 
 Some of those don't need C++ skills, like reproducing an issue on a certain platform, or verifying translations of languages we don't speak. If there is something for you, you might want to check the [developer instructions](https://github.com/fritzing/fritzing-app/wiki) next. This includes information about how to compile and run the Fritzing app.
 
+## Quick Start: Easy Build & Run
+
+This fork includes a one-command cross-platform setup (`tools/easy_build.py`) and automated GitHub Actions builds so anyone can run Fritzing without manually hunting down and configuring Qt and its C++ dependencies.
+
+### Option 1: Download Pre-Built Binaries
+
+Every push to `main` or `develop` automatically builds ready-to-run portable packages for **Windows**, **macOS**, and **Linux** and publishes them under **Releases** (`latest` rolling pre-release) in this repository.
+
+1. Download the archive for your OS (`Fritzing-windows-x64.zip`, `Fritzing-macos.zip`, or `Fritzing-linux-x64.tar.gz`).
+2. Extract it and run `Fritzing.exe` (Windows), `Fritzing.app` (macOS), or `./Fritzing` (Linux).
+
+### Option 2: Build & Run from Source in One Command
+
+First, clone this repository:
+
+```bash
+git clone https://github.com/sukhjeetsekhon/fritzing-app.git
+cd fritzing-app
+```
+
+Then run the launcher for your operating system. On the first run, it automatically downloads Qt 6.5.3, builds all required C++ dependencies (`boost`, `libgit2`, `quazip`, `Clipper1`, `ngspice`, `svgpp`, `zlib`) in sibling directories, clones `fritzing-parts`, compiles Fritzing, packages a portable build into `dist/Fritzing/`, and launches the app. Subsequent runs reuse cached dependencies and finish quickly.
+
+#### Windows 10/11
+**Prerequisites:** [Visual Studio 2022](https://visualstudio.microsoft.com/) (with the *Desktop development with C++* workload), [Python 3.10+](https://www.python.org/downloads/), [CMake](https://cmake.org/download/), and [Git](https://git-scm.com/).
+
+```bat
+run_fritzing.bat
+```
+
+#### macOS
+**Prerequisites:** Xcode Command Line Tools (`xcode-select --install`), Python 3.10+, CMake, and Git.
+
+```bash
+chmod +x run_fritzing.sh
+./run_fritzing.sh
+```
+
+#### Linux (Ubuntu / Debian)
+**Prerequisites:**
+```bash
+sudo apt-get update && sudo apt-get install -y \
+  build-essential cmake pkg-config git python3 python3-venv \
+  libgl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-dev \
+  libssl-dev zlib1g-dev \
+  libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+  libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xfixes0 \
+  libxcb-xinerama0 libfontconfig1 libdbus-1-3
+```
+**Build & run:**
+```bash
+chmod +x run_fritzing.sh
+./run_fritzing.sh
+```
+
+#### Advanced Options
+You can also invoke `tools/easy_build.py` directly:
+* `python tools/easy_build.py` — Build and create the portable `dist/Fritzing` package without launching.
+* `python tools/easy_build.py --run` — Build, package, and launch Fritzing.
+* `python tools/easy_build.py --skip-package --run` — Build only (skip portable packaging) and launch.
+* `python tools/easy_build.py --output-dir <path>` — Choose a custom output directory for the packaged app.
+
 ## Project Structure
 
 * **help** - End-user documentation included with the app. 
