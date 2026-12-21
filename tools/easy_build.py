@@ -343,7 +343,9 @@ def ensure_clipper1(downloads: Path, os_key: str, env: dict[str, str]) -> None:
     run(["cmake", "--install", str(build_tmp), "--config", "Release"], env=env)
 
 
-def ensure_libgit2(downloads: Path, os_key: str, env: dict[str, str]) -> None:
+def ensure_libgit2(
+    downloads: Path, os_key: str, zlib_dir: Path | None, env: dict[str, str]
+) -> None:
     libgit_dir = DEPS_ROOT / f"libgit2-{LIBGIT2_VERSION}"
     lib_name = "git2.lib" if os_key == "windows" else ("libgit2.a" if os_key == "macos" else "libgit2.so")
     if (libgit_dir / "include" / "git2.h").exists() and (libgit_dir / "lib" / lib_name).exists():
@@ -378,13 +380,23 @@ def ensure_libgit2(downloads: Path, os_key: str, env: dict[str, str]) -> None:
     ]
     if os_key == "windows":
         cmake_args.append("-DUSE_HTTPS=WinHTTP")
+        if zlib_dir:
+            cmake_args.extend([
+                f"-DZLIB_INCLUDE_DIR={zlib_dir / 'include'}",
+                f"-DZLIB_LIBRARY={zlib_dir / 'lib' / 'zlibstatic.lib'}",
+            ])
     run(cmake_args, env=env)
     run(["cmake", "--build", str(build_tmp), "--config", "Release", "--parallel"], env=env)
     run(["cmake", "--install", str(build_tmp), "--config", "Release"], env=env)
 
 
 def ensure_quazip(
-    downloads: Path, os_key: str, qt_version: str, qt_prefix: Path, env: dict[str, str]
+    downloads: Path,
+    os_key: str,
+    qt_version: str,
+    qt_prefix: Path,
+    zlib_dir: Path | None,
+    env: dict[str, str],
 ) -> None:
     quazip_dir = DEPS_ROOT / f"quazip-{qt_version}-{QUAZIP_VERSION}"
     lib_exists = any((quazip_dir / "lib").glob("*quazip1-qt6*")) if (quazip_dir / "lib").exists() else False
@@ -417,6 +429,11 @@ def ensure_quazip(
         "-DBUILD_SHARED_LIBS=OFF",
         "-DQUAZIP_BZIP2=OFF",
     ]
+    if os_key == "windows" and zlib_dir:
+        cmake_args.extend([
+            f"-DZLIB_INCLUDE_DIR={zlib_dir / 'include'}",
+            f"-DZLIB_LIBRARY={zlib_dir / 'lib' / 'zlibstatic.lib'}",
+        ])
     run(cmake_args, env=env)
     run(["cmake", "--build", str(build_tmp), "--config", "Release", "--parallel"], env=env)
     run(["cmake", "--install", str(build_tmp), "--config", "Release"], env=env)
@@ -655,8 +672,8 @@ def main() -> int:
     ensure_boost(downloads)
     ensure_svgpp(downloads)
     ensure_clipper1(downloads, os_key, env)
-    ensure_libgit2(downloads, os_key, env)
-    ensure_quazip(downloads, os_key, args.qt_version, qt_prefix, env)
+    ensure_libgit2(downloads, os_key, zlib_dir, env)
+    ensure_quazip(downloads, os_key, args.qt_version, qt_prefix, zlib_dir, env)
     ensure_ngspice(downloads, os_key)
     parts_dir = ensure_parts()
 
